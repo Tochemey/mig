@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Changed
+
+- mig is licensed under the BSD 3-Clause License, the license *pg_query_go* uses. It was MIT through v0.2.1, and those releases remain available under MIT.
+
+- *LICENSE.POSTGRESQL* carries the PostgreSQL copyright notice, for the Postgres parser code that *pg_query_go* compiles into mig.
+
+- The container image carries mig's licenses and those of the modules compiled into it, under */licenses*.
+
 ## v0.2.1 - 2026-12-24
 
 ### Features

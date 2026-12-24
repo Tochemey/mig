@@ -40,10 +40,27 @@ RUN set -eu; \
         -ldflags "-s -w -X github.com/tochemey/mig/internal/cli.Version=$VERSION" \
         -o /out/mig ./cmd/mig
 
+# The licenses of everything compiled into the binary, which their terms require
+# a binary distribution to carry. Read from the dependency graph so the set
+# follows go.mod; a module with no LICENSE file fails the build.
+RUN set -eu; \
+    mkdir -p /out/licenses/go; \
+    cp LICENSE LICENSE.POSTGRESQL /out/licenses/; \
+    cp "$(go env GOROOT)/LICENSE" /out/licenses/go/; \
+    modules=$(CGO_ENABLED=1 GOOS=linux GOARCH="$TARGETARCH" go list -deps \
+        -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' \
+        ./cmd/mig); \
+    echo "$modules" | sort -u | while read -r path dir; do \
+        mkdir -p "/out/licenses/$path"; \
+        cp "$dir"/LICENSE* "/out/licenses/$path/"; \
+        find "$dir" -maxdepth 1 -name 'NOTICE*' -exec cp {} "/out/licenses/$path/" \;; \
+    done
+
 # base rather than static: cgo links glibc dynamically. The image carries the
 # CA bundle, so DSNs with sslmode=verify-full work out of the box.
 FROM gcr.io/distroless/base-debian12:nonroot
 
 COPY --from=build /out/mig /usr/local/bin/mig
+COPY --from=build /out/licenses /licenses
 
 ENTRYPOINT ["/usr/local/bin/mig"]

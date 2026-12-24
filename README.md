@@ -10,7 +10,8 @@
 <p align="center">
   <a href="https://github.com/Tochemey/mig/actions/workflows/build.yml"><img alt="build" src="https://img.shields.io/github/actions/workflow/status/Tochemey/mig/build.yml?branch=main&label=build"></a>
   <a href="https://codecov.io/gh/Tochemey/mig"><img alt="codecov" src="https://img.shields.io/codecov/c/github/Tochemey/mig/main"></a>
-  <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/Tochemey/mig"></a>
+  <a href="https://github.com/Tochemey/mig/pkgs/container/mig"><img alt="docker" src="https://img.shields.io/github/v/tag/Tochemey/mig?sort=semver&label=docker&logo=docker&logoColor=white"></a>
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-BSD--3--Clause-blue"></a>
 </p>
 
 Kill a migration part way through, by SIGKILL, a pod eviction or a lost node, and the fix is to run it again. Before each step, mig asks Postgres whether the work is already there instead of trusting its own record of what ran, so the next run picks up from what the database actually holds and finishes the job.
@@ -48,6 +49,7 @@ It also lints. `mig lint` reports which statements will lock your tables, in wha
   - [From goose](#from-goose)
   - [From golang-migrate](#from-golang-migrate)
 - [Contributing](#contributing)
+- [License](#license)
 
 ## Premise
 
@@ -100,6 +102,8 @@ docker run --rm \
   -e MIG_DSN="postgres://user:pass@db:5432/app?sslmode=disable" \
   ghcr.io/tochemey/mig:latest up --dir /migrations
 ```
+
+The licenses of mig and of the modules compiled into it are in the image under `/licenses`.
 
 Requirements for building from source:
 
@@ -766,3 +770,9 @@ Here version 2 was being applied when the run died. The next `mig up` checks wha
 ## Contributing
 
 Fork, branch, and open a pull request. The project follows [Semantic Versioning](https://semver.org) and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). [CONTRIBUTING.md](CONTRIBUTING.md) covers the development setup, the commit format, the code conventions and what the tests expect.
+
+## License
+
+mig is licensed under the BSD 3-Clause License, see [LICENSE](LICENSE). Releases through v0.2.1 were published under MIT.
+
+Building mig compiles in the Postgres parser bundled with [pg_query_go](https://github.com/pganalyze/pg_query_go), which includes code derived from the PostgreSQL project. See [LICENSE.POSTGRESQL](LICENSE.POSTGRESQL) for its notice.
