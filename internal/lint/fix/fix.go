@@ -37,6 +37,7 @@ package fix
 import (
 	"fmt"
 	"strings"
+	"sync"
 
 	pgquery "github.com/pganalyze/pg_query_go/v6"
 
@@ -91,6 +92,15 @@ const (
 	cursorLow  = ":cursor_lo"
 	cursorHigh = ":cursor_hi"
 )
+
+// grammarVersion is the version the parser stamps on its trees. The deparser
+// refuses a tree carrying any other, and the binding exports no constant for
+// it. A failed parse yields zero, which the deparser then reports.
+var grammarVersion = sync.OnceValue(func() int32 {
+	tree, _ := pgquery.Parse("")
+
+	return tree.GetVersion()
+})
 
 // Render turns the fix into mig-format annotated SQL.
 func (f *Fix) Render() (string, error) {
@@ -192,5 +202,8 @@ func commentOut(block string) string {
 
 // deparse renders one statement through the server's own grammar.
 func deparse(stmt *pgquery.Node) (string, error) {
-	return pgquery.Deparse(&pgquery.ParseResult{Stmts: []*pgquery.RawStmt{{Stmt: stmt}}})
+	return pgquery.Deparse(&pgquery.ParseResult{
+		Version: grammarVersion(),
+		Stmts:   []*pgquery.RawStmt{{Stmt: stmt}},
+	})
 }
