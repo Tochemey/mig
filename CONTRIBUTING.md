@@ -77,7 +77,7 @@ Two things to leave out of a message:
 
 Match the surrounding code. Beyond that:
 
-**Every file carries the MIT header.** The `goheader` linter fails the build without it. Copy it from any existing file.
+**Every file carries the BSD 3-Clause header.** The `goheader` linter fails the build without it. Copy it from any existing file.
 
 **Do not swallow errors.** If an error cannot be handled where it occurs, return it. A deferred `Close` whose error is discarded hides a real failure:
 
