@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A type change sharing its step with other statements no longer reports *fix_scaffold* in JSON without a fix to go with it.
 
+### Security
+
+- *pgx* is upgraded from 5.11.0 to 5.13.0. Versions 5.9.0 through 5.11.0 could accept an impersonating server that skips authentication when the connection relied on *require_auth* or *channel_binding=require* without *sslmode=verify-full* ([GHSA-95fj-3fxw-g62g](https://github.com/jackc/pgx/security/advisories/GHSA-95fj-3fxw-g62g)). The upgrade also fixes an SQL injection in simple-protocol batches ([GHSA-j38q-h3ph-jjpq](https://github.com/jackc/pgx/security/advisories/GHSA-j38q-h3ph-jjpq)), which mig does not use, and a panic on malformed server responses ([GHSA-w9rp-vfrh-q8vv](https://github.com/jackc/pgx/security/advisories/GHSA-w9rp-vfrh-q8vv)).
+
 ## v0.2.0 - 2026-08-03
 
 ### Features
