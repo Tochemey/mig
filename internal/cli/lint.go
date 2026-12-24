@@ -161,7 +161,7 @@ func runLintFix(ctx context.Context, opts lintOptions, yes bool,
 		return err
 	}
 
-	return applyFixes(opts.dir, linted, yes, stdout, stdin)
+	return ApplyFixes(opts.dir, linted, yes, stdout, stdin)
 }
 
 // runLint checks the directory and renders what it found.

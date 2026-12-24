@@ -295,6 +295,19 @@ type Finding struct {
 	// of replacing it, and must be completed by hand.
 	Fix         string `json:"fix,omitempty"`
 	FixScaffold bool   `json:"fix_scaffold,omitempty"`
+
+	// FixError says why a rewrite this rule has could not be rendered. It is
+	// a fault in the linter, not in the migration, and the hazard stands.
+	FixError string `json:"fix_error,omitempty"`
+}
+
+// WithoutFix returns the finding with nothing said about a rewrite.
+func (f Finding) WithoutFix() Finding {
+	f.Fix = ""
+	f.FixScaffold = false
+	f.FixError = ""
+
+	return f
 }
 
 // Step is the step a statement belongs to, with every statement in it already
@@ -584,16 +597,17 @@ func round(d time.Duration) time.Duration {
 	}
 }
 
-// withFix renders the replacement onto findings.
-//
-// Rendering fails only on a tree the builders never produce, and the empty
-// text it returns then is already the answer that failure calls for: the
-// finding stands, without a fix. The error itself is the fix package's to
-// test, and its tests do.
+// withFix renders the replacement onto findings. When rendering fails the
+// findings stand without a fix and carry the reason.
 func withFix(findings []Finding, f *fix.Fix) []Finding {
-	text, _ := f.Render()
+	text, err := f.Render()
 
 	for i := range findings {
+		if err != nil {
+			findings[i].FixError = fmt.Sprintf("the rewrite could not be rendered: %v", err)
+			continue
+		}
+
 		findings[i].Fix = text
 		findings[i].FixScaffold = f.Scaffold
 	}

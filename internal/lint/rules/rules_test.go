@@ -33,6 +33,8 @@ import (
 	"testing"
 	"testing/fstest"
 
+	pgquery "github.com/pganalyze/pg_query_go/v6"
+
 	"github.com/tochemey/mig/internal/lint"
 	"github.com/tochemey/mig/internal/lint/lockmodel"
 	"github.com/tochemey/mig/internal/lint/report"
@@ -400,5 +402,58 @@ func TestSeverityRendering(t *testing.T) {
 		if string(encoded) != `"`+want+`"` {
 			t.Errorf("marshal %d = %s, want %q", severity, encoded, want)
 		}
+	}
+}
+
+// TestAFailedRenderIsReported hands a rule a tree no parser produces: a check
+// constraint whose expression is itself a statement, which the deparser refuses.
+// The hazard must survive, and must say why it comes without a rewrite.
+func TestAFailedRenderIsReported(t *testing.T) {
+	tree, err := pgquery.Parse("ALTER TABLE t ADD CONSTRAINT t_c CHECK (c > 0); VACUUM t")
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+
+	stmt := tree.Stmts[0]
+	stmt.GetStmt().GetAlterTableStmt().GetCmds()[0].GetAlterTableCmd().
+		GetDef().GetConstraint().RawExpr = tree.Stmts[1].GetStmt()
+
+	ctx := rules.Context{
+		TargetVersion: 18,
+		Migration:     &plan.Migration{},
+		Analysis:      lockmodel.AnalyzeStatement(stmt, 18),
+	}
+
+	var findings []rules.Finding
+
+	for _, rule := range rules.All() {
+		if rule.ID() == rules.L007 {
+			findings = rule.Check(ctx, stmt)
+		}
+	}
+
+	if len(findings) != 1 {
+		t.Fatalf("found %d findings, want the hazard: %+v", len(findings), findings)
+	}
+
+	if findings[0].Fix != "" {
+		t.Errorf("a failed render left a fix: %q", findings[0].Fix)
+	}
+
+	if !strings.HasPrefix(findings[0].FixError, "the rewrite could not be rendered: ") {
+		t.Errorf("fix error = %q", findings[0].FixError)
+	}
+}
+
+func TestWithoutFixKeepsTheHazard(t *testing.T) {
+	want := rules.Finding{RuleID: rules.L004, Severity: rules.SeverityWarn, Message: "m", File: "1_m.sql"}
+
+	fixed := want
+	fixed.Fix = "-- +mig step: x\n"
+	fixed.FixScaffold = true
+	fixed.FixError = "boom"
+
+	if got := fixed.WithoutFix(); got != want {
+		t.Errorf("WithoutFix() = %+v, want %+v", got, want)
 	}
 }

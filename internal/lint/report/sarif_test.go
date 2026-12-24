@@ -226,6 +226,19 @@ func TestSARIFClampsASpanPastTheEndOfItsSource(t *testing.T) {
 	}
 }
 
+func TestSARIFSaysWhyARewriteIsMissing(t *testing.T) {
+	findings := []rules.Finding{{
+		RuleID: rules.L007, Severity: rules.SeverityWarn, Message: "w", File: "1_m.sql",
+		FixError: "the rewrite could not be rendered: boom",
+	}}
+
+	got := sarifOf(t, findings, nil, "").Runs[0].Results[0].Message.Text
+
+	if want := "w\nthe rewrite could not be rendered: boom"; got != want {
+		t.Errorf("message = %q, want %q", got, want)
+	}
+}
+
 func TestSARIFReportsItsSink(t *testing.T) {
 	if err := report.SARIF(failWriter{}, nil, nil, "", ""); err == nil {
 		t.Error("a failed write went unreported")

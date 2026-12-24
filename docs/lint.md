@@ -301,7 +301,7 @@ These read the whole step, and in some cases the whole migration. A transactiona
 
 ## Autofix
 
-`mig lint --fix` shows a diff and applies it once confirmed. `--fix --yes` skips the question, for a CI branch. `--fix` renders a diff and takes no `--format`, and does not report suppressions; both combinations are refused rather than silently ignored.
+`mig lint --fix` shows a diff and applies it once confirmed. `--fix --yes` skips the question, for a CI branch. `--fix` renders a diff and takes no `--format`, and does not report suppressions; both combinations are refused rather than silently ignored. If a rewrite cannot be rendered, which is a fault in the linter rather than in the migration, `--fix` still offers the others and then exits non-zero naming the ones it could not produce. A plain `mig lint` reports the same reason beside the finding in every format, as `fix_error` in JSON.
 
 Fixes are built as parse trees and deparsed by `pg_query_go`, so identifier quoting is the server's own and nothing is assembled by string concatenation. Every builder leaves the caller's tree untouched, which the fix tests assert directly.
 

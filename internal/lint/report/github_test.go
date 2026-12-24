@@ -149,6 +149,22 @@ func TestMarkdownCountsSeveralFixes(t *testing.T) {
 	}
 }
 
+func TestMarkdownSaysWhyARewriteIsMissing(t *testing.T) {
+	got := markdownOf(t, []rules.Finding{{
+		RuleID: rules.L007, Severity: rules.SeverityWarn, File: "1_m.sql",
+		Span:     rules.Span{Line: 2},
+		FixError: "the rewrite could not be rendered: boom",
+	}})
+
+	if !strings.Contains(got, "\n`1_m.sql:2` L007: the rewrite could not be rendered: boom\n") {
+		t.Errorf("the render error is missing:\n%s", got)
+	}
+
+	if strings.Contains(got, "rewrite available") {
+		t.Errorf("a failed rewrite was advertised:\n%s", got)
+	}
+}
+
 func TestMarkdownReportsItsSink(t *testing.T) {
 	if err := report.Markdown(failWriter{}, nil); err == nil {
 		t.Error("a failed write went unreported")

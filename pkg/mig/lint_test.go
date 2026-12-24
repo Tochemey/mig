@@ -275,3 +275,26 @@ func TestLintWithAPolicyAndASuppression(t *testing.T) {
 			linted.Suppressions)
 	}
 }
+
+func TestLintReportJoinsFixErrors(t *testing.T) {
+	linted := &mig.LintReport{Findings: []mig.Finding{{RuleID: "L001", File: "1_m.sql"}}}
+
+	if err := linted.FixErrors(); err != nil {
+		t.Errorf("FixErrors() = %v, want nil when nothing failed", err)
+	}
+
+	for _, file := range []string{"2_m.sql", "3_m.sql"} {
+		finding := mig.Finding{RuleID: "L007", File: file, FixError: "boom"}
+		finding.Span.Line = 4
+		linted.Findings = append(linted.Findings, finding)
+	}
+
+	err := linted.FixErrors()
+	if err == nil {
+		t.Fatal("failed rewrites went unreported")
+	}
+
+	if want := "2_m.sql:4: L007: boom\n3_m.sql:4: L007: boom"; err.Error() != want {
+		t.Errorf("FixErrors() = %q, want %q", err, want)
+	}
+}

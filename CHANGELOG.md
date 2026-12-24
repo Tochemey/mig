@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v0.2.1 - 2026-12-24
+
+### Features
+
+- *mig lint* says when a rewrite could not be rendered, and why, beside the finding it belongs to, in every output format. JSON carries it as *fix_error*, and *pkg/mig* as `Finding.FixError` and `LintReport.FixErrors`.
+
+### Changed
+
+- *mig lint --fix* exits non-zero when a rewrite could not be rendered, after offering the ones that were. It used to report "no applicable fixes" and exit 0.
+
+### Fixed
+
+- The linter's rewrites render with *pg_query_go* 6.2.5, which refuses a parse tree that does not carry the parser's version. Built against that release, *mig lint* offered no rewrites at all.
+
+- A type change sharing its step with other statements no longer reports *fix_scaffold* in JSON without a fix to go with it.
+
+### Security
+
+- *pgx* is upgraded from 5.11.0 to 5.13.0. Versions 5.9.0 through 5.11.0 could accept an impersonating server that skips authentication when the connection relied on *require_auth* or *channel_binding=require* without *sslmode=verify-full* ([GHSA-95fj-3fxw-g62g](https://github.com/jackc/pgx/security/advisories/GHSA-95fj-3fxw-g62g)). The upgrade also fixes an SQL injection in simple-protocol batches ([GHSA-j38q-h3ph-jjpq](https://github.com/jackc/pgx/security/advisories/GHSA-j38q-h3ph-jjpq)), which mig does not use, and a panic on malformed server responses ([GHSA-w9rp-vfrh-q8vv](https://github.com/jackc/pgx/security/advisories/GHSA-w9rp-vfrh-q8vv)).
+
 ## v0.2.0 - 2026-08-03
 
 ### Features

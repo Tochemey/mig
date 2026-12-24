@@ -166,7 +166,8 @@ func SARIF(w io.Writer, findings []rules.Finding, sources map[string]string, roo
 }
 
 // sarifMessage is the finding as a reader of the alert needs it: what will
-// happen, the lock behind it, and how long it is expected to hold.
+// happen, the lock behind it, how long it is expected to hold, and why a
+// rewrite is missing when rendering one failed.
 func sarifMessage(finding rules.Finding) string {
 	lines := []string{finding.Message}
 
@@ -176,6 +177,10 @@ func sarifMessage(finding rules.Finding) string {
 
 	if finding.Estimate != "" {
 		lines = append(lines, finding.Estimate)
+	}
+
+	if finding.FixError != "" {
+		lines = append(lines, finding.FixError)
 	}
 
 	return strings.Join(lines, "\n")

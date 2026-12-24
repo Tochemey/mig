@@ -27,6 +27,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"io/fs"
 
 	"github.com/tochemey/mig/internal/lint"
@@ -95,6 +96,21 @@ func (r *LintReport) Errors() int {
 	}
 
 	return count
+}
+
+// FixErrors joins the reasons rewrites could not be rendered, and is nil when
+// every one of them was.
+func (r *LintReport) FixErrors() error {
+	var errs []error
+
+	for _, finding := range r.Findings {
+		if finding.FixError != "" {
+			errs = append(errs, fmt.Errorf("%s:%d: %s: %s",
+				finding.File, finding.Span.Line, finding.RuleID, finding.FixError))
+		}
+	}
+
+	return errors.Join(errs...)
 }
 
 // LoadPolicy reads a policy file and resolves it for the migration directory

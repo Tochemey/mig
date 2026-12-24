@@ -117,6 +117,27 @@ func TestHumanDegradesWithoutSource(t *testing.T) {
 	}
 }
 
+func TestHumanSaysWhyARewriteIsMissing(t *testing.T) {
+	findings := []rules.Finding{{
+		RuleID: rules.L007, Severity: rules.SeverityWarn, Message: "w", File: "m.sql",
+		FixError: "the rewrite could not be rendered: boom",
+	}}
+
+	var out strings.Builder
+
+	if err := report.Human(&out, findings, nil); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+
+	if !strings.Contains(out.String(), "    the rewrite could not be rendered: boom\n") {
+		t.Errorf("the render error is missing:\n%s", out.String())
+	}
+
+	if strings.Contains(out.String(), "a rewrite is available") {
+		t.Errorf("a failed rewrite was advertised:\n%s", out.String())
+	}
+}
+
 func TestHumanStaysSilentWhenClean(t *testing.T) {
 	var out strings.Builder
 

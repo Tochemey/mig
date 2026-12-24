@@ -25,6 +25,7 @@ package parse_test
 
 import (
 	"bytes"
+	"encoding/hex"
 	"testing"
 
 	"github.com/tochemey/mig/internal/parse"
@@ -339,6 +340,46 @@ func TestChecksumDistinguishesStatements(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if bytes.Equal(original, checksum(t, sql)) {
 				t.Fatalf("%q has the same checksum as the original", sql)
+			}
+		})
+	}
+}
+
+// TestChecksumIsStable pins checksums the ledger already holds. If a parser
+// upgrade breaks it, applied migrations would read as drift: do not update the
+// values to make it pass.
+func TestChecksumIsStable(t *testing.T) {
+	cases := []struct {
+		name string
+		sql  string
+		want string
+	}{
+		{
+			name: "create table",
+			sql:  "CREATE TABLE users (id bigint PRIMARY KEY, email text NOT NULL)",
+			want: "0e056f0cdbefbe7769a9a980d9553e22263c3fd623d3dae2c218a22002370229",
+		},
+		{
+			name: "add column",
+			sql:  "ALTER TABLE users ADD COLUMN age int",
+			want: "eab4dab56d0a8b7710e9f16846adfdf0bde8b27effa6ffed20f749a321b72ef7",
+		},
+		{
+			name: "concurrent index",
+			sql:  "CREATE INDEX CONCURRENTLY idx_users_email ON users (email)",
+			want: "271df2939b67e9f0ded359e4c568b33099af8d601db86c8310aa6ad9d08b68e5",
+		},
+		{
+			name: "backfill",
+			sql:  "UPDATE users SET email = lower(email) WHERE id > 1 AND id <= 2",
+			want: "c537e1d306f6932673b7ebcf467f9e8348843b874684c7f593d2c8bfdf6466c6",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := hex.EncodeToString(checksum(t, tc.sql)); got != tc.want {
+				t.Errorf("checksum = %s, want %s", got, tc.want)
 			}
 		})
 	}
