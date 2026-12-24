@@ -84,6 +84,13 @@ func Markdown(w io.Writer, findings []rules.Finding) error {
 			have(fixable))
 	}
 
+	for _, finding := range findings {
+		if finding.FixError != "" {
+			_, _ = fmt.Fprintf(out, "\n%s %s: %s\n",
+				where(finding), finding.RuleID, cell(finding.FixError))
+		}
+	}
+
 	return flush(w, out.String())
 }
 

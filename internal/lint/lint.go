@@ -246,7 +246,7 @@ func lintMigration(migration *plan.Migration, content string, version int,
 					// step keeps the finding and loses the fix; splitting
 					// the step is the author's call.
 					if len(s.Statements) != 1 {
-						found.Fix = ""
+						found = found.WithoutFix()
 					}
 
 					findings = append(findings, found)

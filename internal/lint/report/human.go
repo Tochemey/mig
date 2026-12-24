@@ -72,6 +72,10 @@ func Human(w io.Writer, findings []rules.Finding, sources map[string]string) err
 			_, _ = fmt.Fprintln(out, "    a rewrite is available: mig lint --fix")
 		}
 
+		if f.FixError != "" {
+			_, _ = fmt.Fprintf(out, "    %s\n", f.FixError)
+		}
+
 		_, _ = fmt.Fprintln(out)
 	}
 

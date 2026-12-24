@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Features
+
+- *mig lint* says when a rewrite could not be rendered, and why, beside the finding it belongs to, in every output format. JSON carries it as *fix_error*, and *pkg/mig* as `Finding.FixError` and `LintReport.FixErrors`.
+
+### Changed
+
+- *mig lint --fix* exits non-zero when a rewrite could not be rendered, after offering the ones that were. It used to report "no applicable fixes" and exit 0.
+
+### Fixed
+
+- The linter's rewrites render with *pg_query_go* 6.2.5, which refuses a parse tree that does not carry the parser's version. Built against that release, *mig lint* offered no rewrites at all.
+
+- A type change sharing its step with other statements no longer reports *fix_scaffold* in JSON without a fix to go with it.
+
 ## v0.2.0 - 2026-08-03
 
 ### Features

@@ -212,6 +212,29 @@ func TestRunStripsFixesOnSharedSteps(t *testing.T) {
 	}
 }
 
+// TestRunStripsScaffoldsOnSharedSteps covers a type change, whose fix is a
+// scaffold: without the text, the marker must go too.
+func TestRunStripsScaffoldsOnSharedSteps(t *testing.T) {
+	fsys := fstest.MapFS{"1_shared.sql": &fstest.MapFile{Data: []byte("-- +mig step: both\n" +
+		"ALTER TABLE t ALTER COLUMN c TYPE bigint;\n" +
+		"SELECT 1;\n")}}
+
+	result, err := lint.Run(fsys, load(t, fsys), current, nil, nil)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+
+	if len(result.Findings) == 0 {
+		t.Fatal("the type change went unreported")
+	}
+
+	for _, finding := range result.Findings {
+		if finding.Fix != "" || finding.FixScaffold {
+			t.Errorf("a statement sharing its step kept a scaffold: %+v", finding)
+		}
+	}
+}
+
 // TestRunRejectsHandBuiltPlans covers the failures only a plan that did not
 // come from the loader can produce.
 func TestRunRejectsHandBuiltPlans(t *testing.T) {

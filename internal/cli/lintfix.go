@@ -25,6 +25,7 @@ package cli
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -48,9 +49,17 @@ type edit struct {
 	text       string
 }
 
-// applyFixes rewrites the flagged statements that carry a fix. Nothing is
+// ApplyFixes rewrites the flagged statements that carry a fix. Nothing is
 // written before the whole diff has been shown and confirmed.
-func applyFixes(dir string, linted *mig.LintReport, yes bool, stdout io.Writer, stdin io.Reader) error {
+//
+// A rewrite that could not be rendered fails the run after the others have been
+// offered, so a CI job does not read it as nothing left to fix.
+func ApplyFixes(dir string, linted *mig.LintReport, yes bool,
+	stdout io.Writer, stdin io.Reader) (err error) {
+	defer func() {
+		err = errors.Join(err, linted.FixErrors())
+	}()
+
 	edits := planEdits(linted)
 	if len(edits) == 0 {
 		if _, err := io.WriteString(stdout, "no applicable fixes\n"); err != nil {

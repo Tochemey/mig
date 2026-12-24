@@ -34,6 +34,16 @@ import (
 
 	"github.com/tochemey/mig/internal/cli"
 	"github.com/tochemey/mig/internal/lint/rules"
+	"github.com/tochemey/mig/pkg/mig"
+)
+
+const (
+	fixableFile   = "1_fixable.sql"
+	fixableSource = "SELECT 1;\n"
+	fixedSource   = "SELECT 2;\n"
+
+	// unrendered is brokenFinding as FixErrors reports it.
+	unrendered = "2_broken.sql:3: L007: boom"
 )
 
 // TestLintFixPagesByTheRealKeyWhenConnected covers the catalog reaching the
@@ -440,5 +450,51 @@ func TestLintFixReportsARefusingTerminal(t *testing.T) {
 				t.Error("a failed write went unreported")
 			}
 		})
+	}
+}
+
+// brokenFinding is a finding whose rewrite failed to render. No migration
+// produces one, so the tests below hand ApplyFixes a report of their own.
+func brokenFinding() mig.Finding {
+	return mig.Finding{
+		RuleID: rules.L007, File: "2_broken.sql", Span: rules.Span{Line: 3}, FixError: "boom",
+	}
+}
+
+// TestApplyFixesFailsAfterWritingTheOthers covers one rewrite failing beside
+// one that rendered: the good one is written and the run still fails.
+func TestApplyFixesFailsAfterWritingTheOthers(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, fixableFile, fixableSource)
+
+	linted := &mig.LintReport{
+		Findings: []mig.Finding{
+			{
+				RuleID: rules.L001, File: fixableFile, Fix: fixedSource,
+				Span: rules.Span{Start: 0, End: len("SELECT 1"), Line: 1},
+			},
+			brokenFinding(),
+		},
+		Sources: map[string]string{fixableFile: fixableSource},
+	}
+
+	err := cli.ApplyFixes(dir, linted, true, io.Discard, strings.NewReader(""))
+	if err == nil || err.Error() != unrendered {
+		t.Errorf("ApplyFixes() = %v, want %q", err, unrendered)
+	}
+
+	if got := readBack(t, dir, fixableFile); !strings.HasPrefix(got, fixedSource) {
+		t.Errorf("the rendered fix was not written: %q", got)
+	}
+}
+
+// TestApplyFixesFailsWhenNothingRendered covers a run with no other fix to
+// offer.
+func TestApplyFixesFailsWhenNothingRendered(t *testing.T) {
+	linted := &mig.LintReport{Findings: []mig.Finding{brokenFinding()}}
+
+	err := cli.ApplyFixes(t.TempDir(), linted, true, io.Discard, strings.NewReader(""))
+	if err == nil || err.Error() != unrendered {
+		t.Errorf("ApplyFixes() = %v, want %q", err, unrendered)
 	}
 }
